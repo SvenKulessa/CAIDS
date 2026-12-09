@@ -1,4 +1,4 @@
-name: CADS Standalone Acceptance
+name: CAIDS Standalone Acceptance
 
 on:
   pull_request:
@@ -8,9 +8,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: caids-standalone-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   cads-standalone-acceptance:
-    name: CADS Standalone Acceptance
+    name: CAIDS Standalone Acceptance
     runs-on: ubuntu-26.04
     timeout-minutes: 8
     steps:
@@ -20,6 +24,14 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
+      - name: Verify checked-out source identity
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+
       - name: Use pinned Node runtime
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -28,16 +40,20 @@ jobs:
       - name: Verify source and transformation provenance
         run: npm run evidence:cads-export
 
-      - name: CADS functional and Marketplace contract tests
+      - name: CAIDS functional and Marketplace contract tests
         run: npm run test:cads-acceptance
 
       - name: Refuse secret-like material in evidence
         shell: bash
         run: |
           set -euo pipefail
-          if grep -RIE '(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|sb_secret_[A-Za-z0-9_-]{16,}|gh[opsu]_[A-Za-z0-9]{20,}|CADS_GITHUB_APP_PRIVATE_KEY=.+|CADS_GITHUB_CLIENT_SECRET=.+)' security-reports/cads-*.json; then
+          test -s security-reports/cads-standalone-provenance.json
+          if grep -qRIE '(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|sb_secret_[A-Za-z0-9_-]{16,}|gh[opsu]_[A-Za-z0-9]{20,}|CADS_GITHUB_APP_PRIVATE_KEY=.+|CADS_GITHUB_CLIENT_SECRET=.+)' security-reports/cads-*.json; then
             echo "Secret-like material detected."
             exit 1
+          else
+            status=$?
+            test "$status" -eq 1
           fi
 
       - name: Upload provenance
