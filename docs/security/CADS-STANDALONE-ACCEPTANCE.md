@@ -1,8 +1,8 @@
-# CADS Standalone Acceptance
+# CAIDS Standalone Acceptance
 
 ## Zweck
 
-Dieses Gate bewertet den eigenständigen CADS-Produkt-Snapshot. Vergleichsbenchmarks der Event-Backbone-Infrastruktur sind **nicht** Teil dieses Gates.
+Dieses Gate bewertet den eigenständigen CAIDS-Produkt-Snapshot. Historische technische CADS-Verträge, Dateipfade und Export-IDs bleiben unverändert. Vergleichsbenchmarks der Event-Backbone-Infrastruktur sind **nicht** Teil dieses Gates.
 
 Insbesondere werden keine erfolgreichen NATS-, Kafka-, Go-, Rust- oder Node-Vergleichsergebnisse behauptet. Der frühere NATS/Go-Pfad ist keine gültige CADS-Release-Evidence.
 
